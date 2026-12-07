@@ -1,17 +1,20 @@
 ---
 name: Agent-Driven Apps
-description: Use when turning a product or service into an agent-supervised app instead of a traditional feature backlog — give it a goal and a charter, a human UI and an agent action layer over the same operations, supervise it with OpenCode /automation on a cadence, and defer platform/resource layers until contention appears. The reuper pattern.
+description: Use when turning a product or service into an agent-supervised app instead of a traditional feature backlog — a deterministic product, a human UI and an agent surface over one action layer, a charter, and supervised automation that escalates only on anomalies. Framework-agnostic; OpenCode-native automation.
 ---
 
 # Agent-Driven Apps
 
 Use when the owner wants a product to keep running and improving itself rather than
 accumulating a feature backlog: "give it a goal and let it adjust, fix, improve."
-Also use when deciding whether a new platform (Thoth, a broker, a scheduler) is
+Also use when deciding whether a new platform (a broker, a scheduler, Thoth) is
 actually needed yet.
 
 Do **not** use for one-off coding tasks, or for products with no observable state
 (no feed, no job history, no metrics) — an agent without observability can only guess.
+
+Examples below (reuper, MagazineExtractor) are illustrations from the author's
+projects, not assumptions about yours.
 
 ## The split
 
@@ -32,10 +35,28 @@ An Agent-Driven App is not a chat box with automation behind it. It has:
 
 Both call the **same action layer**, with the same validation, permissions, and
 implementation. The agent never clicks through the UI; the UI never bypasses the
-action layer. (This is the one principle worth borrowing from Agent-Native / A2App —
-see Prior art.)
+action layer. This is the one principle worth borrowing from Agent-Native / A2App
+(see Prior art).
 
-UI law for the agent-driven app:
+### Action contract — the minimum
+
+Every Agent-Driven App exposes these operations once, to both surfaces:
+
+- `state()` — feed, jobs, errors, metrics, current config, baseline.
+- `configure(patch)` — charter-scoped writes; rejects anything outside the charter.
+- `approve(id)` / `reject(id)` — human-only decisions.
+- `journal()` — every write: actor, what, why, before/after, undo handle.
+- `undo(change_id)` — reverses a journaled change.
+
+Invariants:
+
+- One implementation per operation. UI and agent are clients, never copies.
+- Same validation and permissions on both paths.
+- Every write is attributed and journaled; reads are cheap and side-effect free.
+- No agent-only backdoors and no UI-only shortcuts.
+- Approval operations require human identity. The agent requests; it does not approve.
+
+## UI law
 
 - Object-centric screens, not form-under-stepper. Controls dispatch work to the agent
   and show progress and result on the object.
@@ -46,15 +67,24 @@ UI law for the agent-driven app:
 - The UI is the human gate, not a dashboard ornament. If a control does nothing, it
   is a defect.
 
+## Security and attribution
+
+- The agent has **its own identity and a scoped credential** — never the human's
+  session. The scope is the charter.
+- Journal attribution distinguishes human from agent. Secrets stay server-side;
+  neither the UI nor the agent sees or logs secret values.
+- Approval actions are human-only. Irreversible actions require approval; reversible
+  ones may be autonomous.
+- The probe runs with the least privilege needed to read state; escalation uses the
+  agent credential.
+
 ## Prerequisites — check before writing the automation
 
-1. **Observability:** endpoints or files for feed/jobs/errors/metrics, plus a way to
-   read the current configuration.
-2. **A control surface:** API/CLI to change the things the charter allows — and a UI
-   over it.
-3. **A baseline:** current success rate, post rate, error codes, view stats — so
-   "improve" is measured, not guessed.
-4. **Reversibility:** every allowed change can be logged and undone.
+1. `state()` covers feed/jobs/errors/metrics/config/baseline.
+2. `configure()` covers exactly the charter's allowed set.
+3. A baseline is recorded before the first run.
+4. `journal()` and `undo()` work.
+5. The UI shows state, charter, journal, and approvals.
 
 ## Charter template
 
@@ -72,7 +102,8 @@ Write it explicitly in the automation prompt and mirror it in the UI:
 
 ## Automation recipe
 
-Two tiers, always:
+This recipe is OpenCode-native (`/automation` Code Mode actions). On another harness,
+map the two tiers to its scheduler and agent API.
 
 1. **Probe (no model).** A Code Mode automation every N minutes reads state, compares
    against the baseline, stores its state between runs, and stays quiet unless a
@@ -83,11 +114,22 @@ Two tiers, always:
    plus a report — not a rewrite.
 
 Cadence: supervision interval ≥ the product's own cycle; 15 minutes is typical for
-reuper-like posting engines, hourly for slow feeds, business-hours cron if desired.
+posting engines (reuper), hourly for slow feeds, business-hours cron if desired.
 Never one agent turn per job — that is the expensive anti-pattern.
 
 Record every escalation and every change in a journal the probe and the UI can read,
 so the next run and the human see what the last one did.
+
+## Verification — test the loop before trusting it
+
+1. **Dry run.** Force thresholds with writes disabled; confirm the probe stays quiet
+   and side-effect free.
+2. **Inject an anomaly** (bad job, new error code, zero posts); confirm the escalation
+   carries evidence, baseline delta, and the charter.
+3. **Confirm the change** appears in the journal with agent identity and in the UI.
+4. **Confirm undo** restores the previous state.
+5. **Confirm approval** blocks a must-ask change until a human approves.
+6. Run N cycles in a sandbox before enabling the loop on the real product.
 
 ## Stop conditions
 
@@ -110,11 +152,14 @@ machine half and can be a standalone service driven by automation.
 
 ## Prior art
 
-- **CraftOS Agent-App** (`creator`, `operator` skills) — A2App adapter as the only
-  agent surface; borrow the UI/agent parity, don't adopt the stack.
-- **BuilderIO Agent-Native** (`turn-into-app` skill) — shared actions, data, and state
-  between agent and UI; borrow the action-layer principle.
-- **Paperclip** — managing agent teams from an app; prior art for the operator UI.
+- [CraftOS Agent-App](https://github.com/CraftOS-dev/Agent-App) (`creator`,
+  `operator` skills) — A2App adapter as the only agent surface; borrow the UI/agent
+  parity, don't adopt the stack.
+- [BuilderIO Agent-Native](https://github.com/BuilderIO/agent-native)
+  (`turn-into-app` skill) — shared actions, data, and state between agent and UI;
+  borrow the action-layer principle.
+- [Paperclip](https://github.com/paperclipai/paperclip) — managing agent teams from
+  an app; prior art for the operator UI.
 
 None is framework-agnostic supervision; this skill is the pattern, not a framework.
 
@@ -123,7 +168,10 @@ None is framework-agnostic supervision; this skill is the pattern, not a framewo
 - Agent rewrites code every run instead of tuning config.
 - Agent executes jobs directly, paying a turn per job.
 - Chat-only app: no UI, no approvals, no visible state.
+- Two action implementations — UI and agent drift apart.
+- Agent running with the human's credentials.
 - Agent clicking through the UI instead of using the action layer.
 - No baseline, so every run "improves" blindly.
 - Autonomy without a charter or a journal.
+- Enabling the loop without the verification steps.
 - Building the platform before contention exists.

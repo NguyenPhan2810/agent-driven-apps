@@ -11,13 +11,22 @@ It encodes:
   that stay in code;
 - two surfaces over one action layer (human UI and agent API, same validation and
   permissions);
+- an **action contract** (`state`, `configure`, `approve`/`reject`, `journal`,
+  `undo`) so the shared layer is a spec, not a slogan;
 - UI law for agent-driven apps (object-centric screens, visible charter, journaled
   changes, approvals, no dead controls);
+- a **security and attribution** model: the agent has its own scoped identity, never
+  the human's session, and every write is attributed;
 - a charter template (goal, may change, must ask, must never, report);
-- a two-tier automation recipe: model-free probe, escalation only on anomaly;
+- a two-tier automation recipe: model-free probe, escalation only on anomaly
+  (OpenCode-native `/automation`; map the tiers to another harness);
+- a **verification** recipe: dry run, injected anomaly, journal, undo, approval gate,
+  sandbox cycles;
 - stop conditions and graduation criteria for a resource broker;
-- prior art (CraftOS Agent-App, BuilderIO Agent-Native, Paperclip) and what to
-  borrow versus not adopt.
+- prior art (CraftOS Agent-App, BuilderIO Agent-Native, Paperclip) with links and
+  what to borrow versus not adopt.
+
+Status: v1.1. Framework-agnostic; the automation recipe is OpenCode-native.
 
 ## Install
 
