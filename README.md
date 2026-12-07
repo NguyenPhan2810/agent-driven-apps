@@ -17,6 +17,8 @@ It encodes:
   changes, approvals, no dead controls);
 - a **security and attribution** model: the agent has its own scoped identity, never
   the human's session, and every write is attributed;
+- a **drive-to-handover** phase and checklist: pursue the goal, close the contract
+  gaps, fix the app, verify, then hand it to automation;
 - a charter template (goal, may change, must ask, must never, report);
 - a two-tier automation recipe: model-free probe, escalation only on anomaly
   (OpenCode-native `/automation`; map the tiers to another harness);
@@ -26,7 +28,8 @@ It encodes:
 - prior art (CraftOS Agent-App, BuilderIO Agent-Native, Paperclip) with links and
   what to borrow versus not adopt.
 
-Status: v1.1. Framework-agnostic; the automation recipe is OpenCode-native.
+Status: v1.2. Framework-agnostic; the automation recipe is OpenCode-native. The agent
+is the first driver: it pursues the goal to the handover point, then supervises.
 
 ## Install
 

@@ -1,6 +1,6 @@
 ---
 name: Agent-Driven Apps
-description: Use when turning a product or service into an agent-supervised app instead of a traditional feature backlog — a deterministic product, a human UI and an agent surface over one action layer, a charter, and supervised automation that escalates only on anomalies. Framework-agnostic; OpenCode-native automation.
+description: Use when turning a product or service into an agent-driven app: pursue the goal directly until it can be handed to automation, then supervise via anomaly-only escalation. Covers goal and charter, one action layer for UI and agent, agent identity, journal/undo, approvals, and handover criteria. Framework-agnostic; OpenCode-native automation.
 ---
 
 # Agent-Driven Apps
@@ -8,7 +8,8 @@ description: Use when turning a product or service into an agent-supervised app 
 Use when the owner wants a product to keep running and improving itself rather than
 accumulating a feature backlog: "give it a goal and let it adjust, fix, improve."
 Also use when deciding whether a new platform (a broker, a scheduler, Thoth) is
-actually needed yet.
+actually needed yet. The skill covers both phases: the agent drives the app directly
+to the handover point, then supervises the automation loop.
 
 Do **not** use for one-off coding tasks, or for products with no observable state
 (no feed, no job history, no metrics) — an agent without observability can only guess.
@@ -78,13 +79,31 @@ Invariants:
 - The probe runs with the least privilege needed to read state; escalation uses the
   agent credential.
 
-## Prerequisites — check before writing the automation
+## Drive to handover — you are the first driver
 
-1. `state()` covers feed/jobs/errors/metrics/config/baseline.
-2. `configure()` covers exactly the charter's allowed set.
-3. A baseline is recorded before the first run.
-4. `journal()` and `undo()` work.
+The app starts as a goal with gaps. Do not audit and stop. Pursue the goal directly
+until the app can be driven by automation:
+
+1. Define the goal and its metric in `state()`; if the metric is missing, add it.
+2. Audit the action contract and build what is missing: agent identity, journal/undo,
+   approvals, charter UI, baseline.
+3. Fix the product where the goal is blocked — sources, selectors, config, UI — with
+   tests.
+4. Capture the baseline and run the verification recipe.
+5. Only when the handover checklist passes, create the probe and escalation automation.
+6. After handover, remain the escalation responder and keep driving on anomaly.
+
+If the checklist fails, keep driving the app — not the automation. Agent-driven means
+two phases: direct drive to handover, supervised drive after.
+
+## Handover checklist — the gate for automation
+
+1. `state()` covers the goal metric and the non-regression constraints.
+2. `configure()` covers exactly the charter's allowed set and rejects the rest.
+3. The agent has its own scoped identity; approvals are human-only.
+4. `journal()` and `undo()` work for every reversible write.
 5. The UI shows state, charter, journal, and approvals.
+6. Baseline recorded; verification passes.
 
 ## Charter template
 
@@ -173,5 +192,7 @@ None is framework-agnostic supervision; this skill is the pattern, not a framewo
 - Agent clicking through the UI instead of using the action layer.
 - No baseline, so every run "improves" blindly.
 - Autonomy without a charter or a journal.
+- Stopping at a plan instead of driving to handover.
+- Installing automation before the handover checklist passes.
 - Enabling the loop without the verification steps.
 - Building the platform before contention exists.
