@@ -96,6 +96,26 @@ until the app can be driven by automation:
 If the checklist fails, keep driving the app — not the automation. Agent-driven means
 two phases: direct drive to handover, supervised drive after.
 
+## Agent tooling — script your own work
+
+The agent owns its own speed. Any procedure it repeats more than twice — gathering
+evidence, restarting the engine, retrying a class of jobs, driving a device — becomes
+a script or tool, not another manual turn.
+
+- Recurring scripts live in the repo (`scripts/`), not `/tmp`; ad-hoc ones under
+  `/tmp/opencode/` and promoted when they recur.
+- Each script states what it changes, is idempotent where it writes, and prints
+  evidence the agent can verify.
+- Read-only scripts are preferred; write scripts take explicit inputs and refuse
+  unsafe states.
+- The script is the handover artifact: the automation calls the script, and the
+  agent is woken only when the script reports an anomaly.
+- The agent does not ask permission to build its own tools; repo conventions and
+  the charter still apply.
+
+Anti-pattern: the agent retypes the same shell pipeline every escalation instead of
+scripting it.
+
 ## Handover checklist — the gate for automation
 
 1. `state()` covers the goal metric and the non-regression constraints.
@@ -104,6 +124,8 @@ two phases: direct drive to handover, supervised drive after.
 4. `journal()` and `undo()` work for every reversible write.
 5. The UI shows state, charter, journal, and approvals.
 6. Baseline recorded; verification passes.
+7. The verification recipe is a script the automation can run, not a sequence the
+   agent remembers.
 
 ## Charter template
 
@@ -186,6 +208,7 @@ None is framework-agnostic supervision; this skill is the pattern, not a framewo
 
 - Agent rewrites code every run instead of tuning config.
 - Agent executes jobs directly, paying a turn per job.
+- Agent retypes the same manual commands every escalation instead of scripting them.
 - Chat-only app: no UI, no approvals, no visible state.
 - Two action implementations — UI and agent drift apart.
 - Agent running with the human's credentials.
